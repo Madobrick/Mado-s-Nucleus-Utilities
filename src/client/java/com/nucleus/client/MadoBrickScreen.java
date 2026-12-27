@@ -2220,7 +2220,7 @@ public class MadoBrickScreen extends Screen {
 			case "b2b_pearl" ->
 				packOr("item/power_stones/precious_pearl", net.minecraft.world.item.Items.ENDER_PEARL);
 			case "g_claw", "b2b_claw" -> JackpotAnimation.DropType.QUICK_CLAW.stack();
-			case "g_jade", "showoff" -> JackpotAnimation.DropType.JADE_DYE.stack();
+			case "g_jade", "showoff", ArchfiendDye.DOUBLED, ArchfiendDye.DELETED -> JackpotAnimation.DropType.JADE_DYE.stack();
 			case "b2b_recall", "terraria" -> recallIcon();
 			case "pow100", "pow0" -> vanilla(net.minecraft.world.item.Items.BLAZE_POWDER);
 			case "luck100", "luck0" -> vanilla(net.minecraft.world.item.Items.RABBIT_FOOT);

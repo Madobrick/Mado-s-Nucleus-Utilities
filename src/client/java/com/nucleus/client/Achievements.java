@@ -84,6 +84,10 @@ public final class Achievements {
 			HARD, Kind.EVENT, 0),
 		new Entry("g_jade", "Jade Dye", "Pull a Jade Dye from a Nucleus bundle",
 			IMPOSSIBLE, Kind.EVENT, 0),
+		new Entry(ArchfiendDye.DOUBLED, "There's levels to ts",
+			"Double a Jade Dye with a High Class Archfiend Helmet", IMPOSSIBLE, Kind.EVENT, 0),
+		new Entry(ArchfiendDye.DELETED, "Womp womp.",
+			"Get your Jade Dye deleted by a High Class Archfiend Helmet", IMPOSSIBLE, Kind.EVENT, 0),
 		new Entry("dopamine", "Tool dye?", "1/25k chance on finding Divan treasure",
 			VERY_HARD, Kind.EVENT, 0),
 		new Entry("slow", "Slow and steady", "Finish a crystal run slower than 1 hour",
@@ -800,6 +804,7 @@ public final class Achievements {
 
 	/** Mid-bundle server leave: drop the partial block, keep streak counts. */
 	public static void resetBundle() {
+		ARCHFIEND.reset();
 		bundleOpen = false;
 		bundleLines = 0;
 		bundleSeen.clear();
@@ -964,13 +969,22 @@ public final class Achievements {
 		witnessCandidateAt = nowMs;
 	}
 
+	private static final ArchfiendDye ARCHFIEND = new ArchfiendDye();
+
 	/** Chat lines relevant to achievements (called for every game message). */
 	public static void onGameMessage(String raw) {
 		if (raw == null) {
 			return;
 		}
-		String norm = HollowsDetector.stripFormatting(raw).toLowerCase()
-			.replace("'", "").replace("’", "");
+		String stripped = HollowsDetector.stripFormatting(raw).toLowerCase(java.util.Locale.ROOT);
+		String norm = stripped.replace("'", "").replace("’", "");
+		if (!ChatLines.isPlayerChat(stripped) && !ChatLines.isNpc(stripped)) {
+			String own = stripped.contains("wow!") ? ownUsername() : null;
+			String outcome = ARCHFIEND.accept(stripped, own, System.currentTimeMillis());
+			if (outcome != null) {
+				unlockFun(outcome);
+			}
+		}
 		// Yolkar's success dialogue is NPC-only; a player typing the same
 		// words must never count. Timestamp it — the egg check happens on
 		// the inventory scan, since handing the egg over precedes the text.

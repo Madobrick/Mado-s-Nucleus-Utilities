@@ -33,6 +33,45 @@ public final class JackpotDetector {
 	private static final java.util.List<String> BUNDLE_LINES = new java.util.ArrayList<>();
 	private static long bundleLinesAt = 0L;
 
+	// Each eligible line competes on unit price. Keep the winning gem's
+	// identity with it, even when another flawless gem appears later.
+	private record Candidate(DropType type, String name, String gem, long price) {}
+	private static Candidate best;
+	private static long pendingSince;
+	private static long lastSpinAt;
+
+	private static void consider(DropType type, String[] flawless) {
+		String gem = flawless == null ? null : flawless[1];
+		long price = DropPrices.price(type, gem);
+		if (best == null || price > best.price()) {
+			best = new Candidate(type, flawless == null ? null : flawless[0], gem, price);
+			pendingSince = System.currentTimeMillis();
+		}
+	}
+
+	// Most bundles close in the same tick. Don't lose the win if chat
+	// filtering hides the divider. Later lines can still upgrade the winner.
+	public static void tick() {
+		if (pendingSince != 0 && System.currentTimeMillis() - pendingSince >= 250L) {
+			playWinner();
+		}
+	}
+
+	private static void playWinner() {
+		if (pendingSince == 0) {
+			return;
+		}
+		pendingSince = 0;
+		if (!NucleusMod.CONFIG.jackpotEnabled) {
+			return;
+		}
+		if (best.type() == DropType.FLAWLESS_GEMSTONE) {
+			JackpotAnimation.setFlawless(best.name(), best.gem());
+		}
+		JackpotAnimation.start(best.type());
+		lastSpinAt = System.currentTimeMillis();
+	}
+
 	private JackpotDetector() {
 	}
 
@@ -48,6 +87,10 @@ public final class JackpotDetector {
 	}
 
 	public static void reset() {
+		best = null;
+		pendingSince = lastSpinAt = 0L;
+		BUNDLE_LINES.clear();
+		bundleLinesAt = 0L;
 		inBundleLoop = false;
 		bundleLoopStart = 0L;
 		bundleJaderalds = 0;
@@ -122,6 +165,9 @@ public final class JackpotDetector {
 		// Bundle block start: "  CRYSTAL NUCLEUS LOOT BUNDLE" (tracked for
 		// SkyHanni parity; matching below does not depend on it).
 		if (trimmed.startsWith("crystal nucleus loot bundle")) {
+			playWinner();
+			best = null;
+			lastSpinAt = 0L;
 			Achievements.closeBundle();
 			Achievements.openBundle();
 			inBundleLoop = true;
@@ -136,10 +182,12 @@ public final class JackpotDetector {
 		}
 		if (inBundleLoop) {
 			if (System.currentTimeMillis() - bundleLoopStart > BUNDLE_LOOP_TIMEOUT_MS) {
+				playWinner();
 				inBundleLoop = false;
 				bundleJaderalds = 0;
 				Achievements.closeBundle();
 			} else if (isDividerLine(trimmed)) {
+				playWinner();
 				inBundleLoop = false;
 				bundleJaderalds = 0;
 				Achievements.closeBundle();
@@ -189,31 +237,29 @@ public final class JackpotDetector {
 			DropType t = matchItem(n);
 			// Precious Pearls spin 1-in-N too (Gambling tab; 1 = always).
 			if (t != null && (t != DropType.PRECIOUS_PEARL || rollOdds(NucleusMod.CONFIG.jackpotOddsPearl))) {
-				JackpotAnimation.start(t);
+				consider(t, null);
 			}
 			// Consolation lottery on common bundle loot (once per loot
 			// line — each item prints on its own stacked line). Odds are
 			// configurable 1-in-N in the Gambling tab.
 			if (n.contains("jaderald")) {
 				if (rollOdds(NucleusMod.CONFIG.jackpotOddsJaderald)) {
-					JackpotAnimation.start(DropType.JADERALD);
+					consider(DropType.JADERALD, null);
 				}
 			}
 			if (n.contains("divan fragment")) {
 				if (rollOdds(NucleusMod.CONFIG.jackpotOddsFragment)) {
-					JackpotAnimation.start(DropType.DIVAN_FRAGMENT);
+					consider(DropType.DIVAN_FRAGMENT, null);
 				}
 			}
 			if (n.contains("gemstone mixture")) {
 				if (rollOdds(NucleusMod.CONFIG.jackpotOddsMixture)) {
-					JackpotAnimation.start(DropType.GEMSTONE_MIXTURE);
+					consider(DropType.GEMSTONE_MIXTURE, null);
 				}
 			}
 			if (n.contains("flawless")) {
-				String[] parsed = flawlessParts(n);
-				JackpotAnimation.setFlawless(parsed[0], parsed[1]);
 				if (rollOdds(NucleusMod.CONFIG.jackpotOddsFlawless)) {
-					JackpotAnimation.start(DropType.FLAWLESS_GEMSTONE);
+					consider(DropType.FLAWLESS_GEMSTONE, flawlessParts(n));
 				}
 			}
 			String g = matchGamblerItem(n);
@@ -241,12 +287,18 @@ public final class JackpotDetector {
 		if (ChatLines.isPlayerChat(n)) {
 			return;
 		}
-		if (matchAnnouncement(n) == null) {
+		DropType announced = matchAnnouncement(n);
+		if (announced == null) {
 			return;
 		}
-		DropType t = matchItem(n);
-		if (t != null) {
-			JackpotAnimation.start(t);
+		// A backup announcement for the same bundle must not downgrade
+		// its winner. Match the animation's three-second duplicate window.
+		if (!inBundleLoop && System.currentTimeMillis() - lastSpinAt >= 3000L) {
+			best = null;
+		}
+		consider(announced, null);
+		if (!inBundleLoop) {
+			playWinner();
 		}
 		String g = matchGamblerItem(n);
 		if (g != null) {

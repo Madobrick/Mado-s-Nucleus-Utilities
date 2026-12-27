@@ -148,19 +148,22 @@ public final class ItemPopup {
 		if (depthTexture == null) {
 			return;
 		}
+		RenderSystem.backupProjectionMatrix();
 		try {
 			RenderSystem.setProjectionMatrix(hud3dProjectionMatrixBuffer.getBuffer(hudProjection),
 				ProjectionType.PERSPECTIVE);
-			// No explicit depth clear: in the pass-based frame model an
-			// unsubmitted standalone clear is dropped (and leaks the
-			// encoder), which left the pop invisible.
+			// Match vanilla's reversed depth clear so HUD geometry cannot
+			// occlude the item. 26.1 used the opposite convention.
+			RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(depthTexture, 0.0);
 			renderItem(minecraft, s, total - left, total, submitNodeStorage,
 				deltaTracker.getGameTimeDeltaPartialTick(true));
 			featureRenderDispatcher.renderAllFeatures(submitNodeStorage);
 		} catch (Exception e) {
-			NucleusMod.LOGGER.warn("Item popup render failed: {}", e.toString());
+			NucleusMod.LOGGER.warn("Item popup render failed", e);
 			stack = null;
 			ticksLeft = 0;
+		} finally {
+			RenderSystem.restoreProjectionMatrix();
 		}
 	}
 

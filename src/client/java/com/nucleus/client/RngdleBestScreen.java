@@ -8,6 +8,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.nucleus.NucleusMod;
 
 /**
@@ -84,7 +86,7 @@ public class RngdleBestScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubled) {
-		if (event.button() == 0 && selected < 0) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && selected < 0) {
 			int idx = (int) ((event.y() - viewTop() + scroll) / ROW_H);
 			if (idx >= 0 && idx < board.size()) {
 				int ry = (int) (viewTop() - scroll + idx * ROW_H);

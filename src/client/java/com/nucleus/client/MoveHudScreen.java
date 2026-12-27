@@ -12,6 +12,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.nucleus.NucleusMod;
 import com.nucleus.SpeedrunStore;
 
@@ -264,7 +266,7 @@ public class MoveHudScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-		if (event.button() == 0) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			Entry hit = entryAt(event.x(), event.y());
 			if (hit != null) {
 				grabbed = hit;
@@ -292,7 +294,7 @@ public class MoveHudScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (grabbed != null && event.button() == 0) {
+		if (grabbed != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			grabbed = null;
 			saveAll();
 			return true;

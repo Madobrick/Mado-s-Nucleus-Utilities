@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import com.nucleus.NucleusMod;
 import com.nucleus.SpeedrunStore;
 
@@ -293,13 +295,13 @@ public class RunHistoryScreen extends Screen {
 			double page = viewBottom() - viewTop() - ROW_H;
 			// InputConstants values differ between versions (26.3 uses SDL key codes).
 			int k = event.key();
-			if (k == com.mojang.blaze3d.platform.InputConstants.KEY_HOME) {
+			if (k == InputConstants.KEY_HOME) {
 				scroll = 0;
-			} else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_END) {
+			} else if (k == InputConstants.KEY_END) {
 				scroll = maxScroll();
-			} else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP) {
+			} else if (k == InputConstants.KEY_PAGEUP) {
 				scroll = Math.max(0, scroll - page);
-			} else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN) {
+			} else if (k == InputConstants.KEY_PAGEDOWN) {
 				scroll = Math.min(maxScroll(), scroll + page);
 			} else {
 				return super.keyPressed(event);
@@ -311,13 +313,13 @@ public class RunHistoryScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubled) {
-		if (event.button() == 0 && selected < 0 && maxScroll() > 0 && event.x() >= barX() - 2
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && selected < 0 && maxScroll() > 0 && event.x() >= barX() - 2
 			&& event.x() <= barX() + BAR_W + 2 && event.y() >= viewTop() && event.y() <= viewBottom()) {
 			draggingBar = true;
 			dragBarTo(event.y());
 			return true;
 		}
-		if (event.button() == 0 && selected < 0 && event.y() >= viewTop() && event.y() <= viewBottom()
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && selected < 0 && event.y() >= viewTop() && event.y() <= viewBottom()
 			&& event.x() >= panelX1() && event.x() <= panelX2()) {
 			int idx = (int) ((event.y() - viewTop() + scroll) / ROW_H);
 			if (idx >= 0 && idx < view.size()) {

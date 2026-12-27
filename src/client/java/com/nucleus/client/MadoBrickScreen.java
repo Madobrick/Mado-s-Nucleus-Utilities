@@ -475,7 +475,7 @@ public class MadoBrickScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubled) {
-		if (event.button() == 0) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			int[] tb = NucleusUi.titleBounds(this.font, TITLE_TEXT, SIDE_X + 2, TITLE_Y);
 			if (event.x() >= tb[0] && event.x() < tb[2] && event.y() >= tb[1] && event.y() < tb[3]) {
 				int result = NucleusUi.titleClicked();
@@ -485,7 +485,7 @@ public class MadoBrickScreen extends Screen {
 				return true;
 			}
 		}
-		if (currentTab == Tab.ACHIEVEMENTS && event.button() == 0 && achClick(event.x(), event.y())) {
+		if (currentTab == Tab.ACHIEVEMENTS && event.button() == InputConstants.MOUSE_BUTTON_LEFT && achClick(event.x(), event.y())) {
 			return true;
 		}
 		if (zoomed() && inViewport(event.x(), event.y())) {
@@ -496,7 +496,7 @@ public class MadoBrickScreen extends Screen {
 						if (child.shouldTakeFocusAfterInteraction()) {
 							setFocused(child);
 						}
-						if (event.button() == 0) {
+						if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 							setDragging(true);
 						}
 						return true;
@@ -512,7 +512,7 @@ public class MadoBrickScreen extends Screen {
 	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
 		var focused = getFocused();
 		if (zoomed() && isContent(focused)) {
-			if (event.button() == 0) {
+			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				setDragging(false);
 			}
 			return focused.mouseReleased(toVirtual(event));
@@ -524,7 +524,7 @@ public class MadoBrickScreen extends Screen {
 	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
 		var focused = getFocused();
 		if (zoomed() && isContent(focused)) {
-			if (isDragging() && event.button() == 0) {
+			if (isDragging() && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				float z = zoomNow();
 				return focused.mouseDragged(toVirtual(event), dx / z, dy / z);
 			}

@@ -188,6 +188,7 @@ public class NucleusClient implements ClientModInitializer {
 		MadoBrickIslandWatcher.tick(client);
 		BalTimer.tick(client);
 		BalWatch.tick(client);
+		JackpotDetector.tick();
 		JackpotAnimation.tick(client);
 		ItemPopup.tick();
 		SpeedrunManager.tick(client);

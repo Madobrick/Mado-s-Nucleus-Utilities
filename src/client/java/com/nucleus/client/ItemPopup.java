@@ -148,28 +148,31 @@ public final class ItemPopup {
 		if (depthTexture == null) {
 			return;
 		}
+		RenderSystem.backupProjectionMatrix();
 		try {
 			RenderSystem.setProjectionMatrix(hud3dProjectionMatrixBuffer.getBuffer(hudProjection),
 				ProjectionType.PERSPECTIVE);
 			renderItem(minecraft, s, total - left, total, submitNodeStorage,
 				deltaTracker.getGameTimeDeltaPartialTick(true));
-			// 26.3 frame model (mirrors vanilla's own post-GUI pass):
-			// prepare, open a pass on the main target with depth cleared
-			// (the old explicit clearDepthTexture), execute all, close.
+			// 26.3 uses reversed depth. Clear to the far plane (0) while
+			// retaining the GUI color, or every fragment fails the depth test.
 			var target = minecraft.gameRenderer.mainRenderTarget();
-			var frame = featureRenderDispatcher.prepareFrame(submitNodeStorage);
-			var encoder = RenderSystem.getDevice().createCommandEncoder();
-			try (var pass = encoder.createRenderPass(() -> "nucleus:item_popup",
-				target.getColorTextureView(), java.util.Optional.empty(),
-				target.getDepthTextureView(), java.util.OptionalDouble.of(1.0))) {
-				RenderSystem.bindDefaultUniforms(pass);
-				FeatureRenderDispatcher.renderAllFeatures(pass, frame);
+			try (var frame = featureRenderDispatcher.prepareFrame(submitNodeStorage)) {
+				if (frame.isEmpty()) return;
+				var encoder = RenderSystem.getDevice().createCommandEncoder();
+				try (var pass = encoder.createRenderPass(() -> "nucleus:item_popup",
+					target.getColorTextureView(), java.util.Optional.empty(),
+					target.getDepthTextureView(), java.util.OptionalDouble.of(0.0))) {
+					RenderSystem.bindDefaultUniforms(pass);
+					FeatureRenderDispatcher.renderAllFeatures(pass, frame);
+				}
 			}
-			frame.close();
 		} catch (Exception e) {
-			NucleusMod.LOGGER.warn("Item popup render failed: {}", e.toString());
+			NucleusMod.LOGGER.warn("Item popup render failed", e);
 			stack = null;
 			ticksLeft = 0;
+		} finally {
+			RenderSystem.restoreProjectionMatrix();
 		}
 	}
 
@@ -222,7 +225,10 @@ public final class ItemPopup {
 			poseStack.rotateDegrees(Axis.XP, 20f);
 			poseStack.rotateDegrees(Axis.YP, 30f);
 		}
-		poseStack.rotateDegrees(Axis.YP, 1080f * (altCurve
+		// The angled wheel uses three turns. Vanilla activation uses 2.5
+		// turns so the Bal and Tool Dye heads face the viewer at the peak.
+		float spinDegrees = angled ? 1080f : 900f;
+		poseStack.rotateDegrees(Axis.YP, spinDegrees * (altCurve
 			? (float) Math.pow(Mth.sin(progress * (float) Math.PI), 0.5D)
 			: Mth.abs(Mth.sin(halfRotations))));
 		poseStack.rotateDegrees(Axis.XP, 6f * Mth.cos(progress * 8f));

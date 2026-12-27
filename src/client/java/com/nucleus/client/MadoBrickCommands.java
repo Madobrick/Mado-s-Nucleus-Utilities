@@ -60,6 +60,12 @@ public final class MadoBrickCommands {
 			dispatcher.register(seasonCmd);
 			dispatcher.register(ClientCommands.literal("madodebug")
 				.executes(MadoBrickCommands::debug)
+				.then(ClientCommands.literal("dye").executes(ctx -> {
+					Minecraft client = Minecraft.getInstance();
+					if (client.player == null) return 0;
+					DyeCelebration.preview(client, client.player.getName().getString());
+					return 1;
+				}))
 				.then(ClientCommands.literal("disableTabwarn").executes(MadoBrickCommands::dismissTabWarn)));
 		});
 	}
@@ -90,6 +96,7 @@ public final class MadoBrickCommands {
 			"§e/mado stop §7- cancel the current run",
 			"§e/mado safe §7- toggle safe mode",
 			"§e/mado syncRuns §7- take your run count from the Nucleus menu",
+			"§e/madodebug dye §7- preview the Tool Dye celebration",
 			"§e/madodebug §7- what the mod sees right now (for bug reports)",
 		};
 		for (String l : lines) {
